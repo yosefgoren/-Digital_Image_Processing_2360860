@@ -3,7 +3,6 @@ from pathlib import Path
 from pydantic import BaseModel
 import json
 import torch
-from utils import *
 import torch.nn as nn
 import torch.optim as optim
 import enum
