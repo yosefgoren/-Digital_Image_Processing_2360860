@@ -128,6 +128,12 @@ class TrainingDB:
     
     def _init_model(self) -> None:
         self.model = UNet().to(self.device)
+        if self._load_weights:
+            weights_path = self.get_weights_path()
+            if not weights_path.exists():
+                raise RuntimeError(f"Model weights not found at {weights_path}, starting with fresh weights")
+            self.model.load_state_dict(torch.load(weights_path, map_location=self.device))
+
 
     def _init_criterion(self) -> None:
         spec = self.run.specification
@@ -152,6 +158,7 @@ class TrainingDB:
         self._results_dir = get_existing_results_dir(run_idx)            
         self.run = self._load_previous_training_run()
         self.start_epoch = max([0, len(self.run.epochs)])
+        self._load_weights = True
 
     def _init_new_run(self) -> None:
         spec = self._load_training_spec()
@@ -174,6 +181,7 @@ class TrainingDB:
         self.start_epoch = 0
 
     def __init__(self, run_spec: int | OpenResultsMode):
+        self._load_weights = False
         if isinstance(run_spec, int):
             self._init_from_existing_run_idx(run_spec)
         else:
@@ -291,15 +299,6 @@ def train(resume: Optional[int]):
     train_loader = DataLoader(train_ds, batch_size=spec.batch_size, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=spec.batch_size)
 
-    # Load weights if resuming
-    if resume is not None:
-        model_path = db.get_weights_path()
-        if model_path.exists():
-            db.model.load_state_dict(torch.load(model_path, map_location=db.device))
-            print(f"Loaded model weights from {model_path}")
-        else:
-            print(f"Warning: Model weights not found at {model_path}, starting with fresh weights")
-    
     # Training loop
     for epoch in range(db.start_epoch, spec.epochs):
         epoch_start_time = time.time()
@@ -339,21 +338,21 @@ def train(resume: Optional[int]):
         train_time = time.time() - train_start_time
 
         db.model.eval()
-        val_loss = 0.0
+        val_loss = []
         val_start_time = time.time()
         with torch.no_grad():
             for noisy, clean in val_loader:
                 noisy, clean = noisy.to(db.device, non_blocking=True), clean.to(db.device, non_blocking=True)
 
                 output = db.model(noisy)
-                val_loss += db.criterion(output, clean).item()
+                val_loss.append(db.criterion(output, clean).item())
         val_time = time.time() - val_start_time
 
         epoch_time = time.time() - epoch_start_time
 
         # Calculate average losses
         avg_train_loss = train_loss / len(train_loader)
-        avg_val_loss = val_loss / len(val_loader)
+        avg_val_loss = sum(val_loss) / len(val_loss)
 
         print(
             f"Epoch {epoch:03d} | "

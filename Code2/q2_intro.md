@@ -5,19 +5,20 @@ All of the solution code aside from the model and dataset implementations are wi
 The hyperparameters were specified by the `training_specification.json` file (not attached). Here is it's content:
 ```json
 {
-    "patch_size": 128,
-    "patches_per_image": 16,
-    "batch_size": 32,
-    "epochs": 16,
-    "learning_rate": 0.0001,
-    "optimizer": "Adam",
-    "loss_function": "L1Loss",
-    "model_type": "UNet",
-    "device": "xpu",
-    "dataset_path": "/home/yogo/media/Datasets/SIDD_Small_sRGB_Only/Data",
-    "max_image_pairs": 60,
-    "checkpoint_frequency": 1
+  "patch_size": 128,
+  "patches_per_image": 16,
+  "batch_size": 32,
+  "epochs": 20,
+  "learning_rate": 0.0002,
+  "optimizer": "Adam",
+  "loss_function": "MSELoss",
+  "model_type": "UNet",
+  "device": "xpu",
+  "dataset_path": "/home/yogo/media/Datasets/SIDD_Small_sRGB_Only/Data",
+  "max_image_pairs": 100,
+  "checkpoint_frequency": 1
 }
+
 ```
 
 You can find all of the training statistics in the `metrics.json` file.
