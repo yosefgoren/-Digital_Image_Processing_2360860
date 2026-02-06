@@ -1,0 +1,1 @@
+pandoc proposal_2.md -o proposal_2.pdf -V geometry:margin=1.3in
